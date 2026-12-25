@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Installs the formula for real and removes it again. Meant for a clean runner.
+# Installs the formula for real and removes it again. An installed Coral.app must come out unchanged.
 #
 #   brew ruby -- scripts/smoke.rb --preview ARCHIVE VERSION
 #   brew ruby -- scripts/smoke.rb --release TAG
@@ -44,8 +44,11 @@ module CoralSmoke
     brew_capture("list", "--formula", "-1").split("\n").include?("coral")
   end
 
+  # What is here of an installed Coral. A running listener keeps changing its files, so
+  # only what appears counts.
   def footprint
-    found = FOOTPRINT.map { |path| File.join(Dir.home, path) }.select { |path| File.exist?(path) || File.symlink?(path) }
+    found = FOOTPRINT.map { |path| File.join(Dir.home, path) }
+                     .select { |path| File.exist?(path) || File.symlink?(path) }
     job = "gui/#{Process.uid}/com.shi-on.coral.listener"
     found << job if system("launchctl", "print", job, out: File::NULL, err: File::NULL)
     found
@@ -84,8 +87,7 @@ module CoralSmoke
     raise Error, "#{TAP} is already tapped" if brew_capture("tap").split("\n").include?(TAP)
     raise Error, "coral is already installed" if installed?
 
-    present = footprint
-    raise Error, "Coral is already set up here: #{present.join(", ")}" unless present.empty?
+    before = footprint
 
     begin
       brew("tap", TAP, CoralFormula::ROOT)
@@ -100,7 +102,7 @@ module CoralSmoke
       reported = capture(File.join(brew_capture("--prefix", NAME), "bin", "coral"), "--version")
       raise Error, "expected coral #{version}, got #{reported.inspect}" unless reported == "coral #{version}"
 
-      created = footprint
+      created = footprint - before
       raise Error, "installing the formula created #{created.join(", ")}" unless created.empty?
     ensure
       clean_up

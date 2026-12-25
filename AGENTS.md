@@ -25,8 +25,8 @@ With `brew ruby`, put `--` before the script: `brew ruby -- scripts/formula.rb -
 
 ## Install check
 
-`scripts/smoke.rb` installs and removes the formula for real. It runs on a clean GitHub runner
-(`.github/workflows/ci.yml`), not on a machine where Coral is in use.
+`scripts/smoke.rb` installs and removes the formula for real, with its own temporary tap. It
+runs on a clean GitHub runner (`.github/workflows/ci.yml`). It never runs `coral install`.
 
 ```sh
 brew ruby -- scripts/smoke.rb --preview ARCHIVE VERSION
