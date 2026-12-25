@@ -17,6 +17,9 @@ class Coral < Formula
   end
 
   def install
+    # Swift Build runs compile jobs without the environment Homebrew's compiler shims need.
+    ENV.delete("CC")
+    ENV.delete("CXX")
     system "swift", "build", "--disable-sandbox", "--only-use-versions-from-resolved-file",
            "--product", "coral", *std_swift_args
     bin.install ".build/release/coral"
