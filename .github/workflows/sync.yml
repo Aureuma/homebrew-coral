@@ -1,0 +1,122 @@
+name: sync
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      base: ${{ steps.base.outputs.base }}
+      state: ${{ steps.check.outputs.state }}
+      tag: ${{ steps.check.outputs.tag }}
+      version: ${{ steps.check.outputs.version }}
+      sha256: ${{ steps.check.outputs.sha256 }}
+    steps:
+      - name: Refuse any ref but main
+        run: test "$GITHUB_REF" = refs/heads/main
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: base
+        run: echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - id: check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ruby scripts/sync.rb --check
+
+  # A new release is installed before it is committed. A run by hand also installs the current one.
+  smoke:
+    needs: check
+    if: >-
+      needs.check.outputs.state == 'pending' ||
+      (needs.check.outputs.state == 'current' && github.event_name == 'workflow_dispatch')
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+      TAG: ${{ needs.check.outputs.tag }}
+      SHA256: ${{ needs.check.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.check.outputs.base }}
+          persist-credentials: false
+          fetch-depth: 0
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ruby scripts/sync.rb --render "$TAG" "$SHA256"
+      # Homebrew drops DEVELOPER_DIR and asks xcode-select.
+      - run: sudo xcode-select -s "$DEVELOPER_DIR"
+      - run: brew ruby -- scripts/smoke.rb --release "$TAG"
+
+  # Runs none of the downloaded source.
+  commit:
+    needs: [check, smoke]
+    if: needs.check.outputs.state == 'pending'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      BASE: ${{ needs.check.outputs.base }}
+      TAG: ${{ needs.check.outputs.tag }}
+      VERSION: ${{ needs.check.outputs.version }}
+      SHA256: ${{ needs.check.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.check.outputs.base }}
+          persist-credentials: false
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ruby scripts/sync.rb --render "$TAG" "$SHA256"
+      - name: Commit the formula if main has not moved
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          jq -n --arg repository "$GITHUB_REPOSITORY" --arg head "$BASE" --arg headline "Update coral to $VERSION" \
+            --arg formula "$(base64 -w0 Formula/coral.rb)" --arg version "$(base64 -w0 VERSION)" '{
+              query: "mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }",
+              variables: {input: {
+                branch: {repositoryNameWithOwner: $repository, branchName: "main"},
+                message: {headline: $headline},
+                expectedHeadOid: $head,
+                fileChanges: {additions: [
+                  {path: "Formula/coral.rb", contents: $formula},
+                  {path: "VERSION", contents: $version}
+                ]}
+              }}
+            }' > "$RUNNER_TEMP/commit.json"
+          oid=$(gh api graphql --input "$RUNNER_TEMP/commit.json" --jq .data.createCommitOnBranch.commit.oid)
+          for file in Formula/coral.rb VERSION; do
+            gh api -H "Accept: application/vnd.github.raw+json" "repos/$GITHUB_REPOSITORY/contents/$file?ref=$oid" |
+              cmp - "$file"
+          done
+
+  # What a user runs, on a machine that has never seen the tap.
+  install:
+    needs: [check, smoke, commit]
+    if: >-
+      !cancelled() && needs.smoke.result == 'success' &&
+      (needs.commit.result == 'success' || needs.check.outputs.state == 'current')
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - run: sudo xcode-select -s "$DEVELOPER_DIR"
+      - run: brew install aureuma/coral/coral
+      - run: brew test aureuma/coral/coral
+      - run: test "$(coral --version)" = "coral $VERSION"

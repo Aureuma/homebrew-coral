@@ -44,3 +44,7 @@ ruby scripts/sync.rb --self-test
 ruby scripts/sync.rb --check
 ruby scripts/sync.rb --render vX.Y.Z
 ```
+
+`.github/workflows/sync.yml` runs it every hour and on demand, installs a new release on a clean
+runner, commits `Formula/coral.rb` and `VERSION` only if `main` has not moved, and then installs
+from the public tap. A commit made by the workflow starts no `ci` run.
