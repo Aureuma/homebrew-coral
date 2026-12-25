@@ -38,7 +38,9 @@ jobs:
           xcodebuild -version
           swift --version
           brew --version
-      - run: ruby scripts/formula.rb --self-test
+      - run: |
+          ruby scripts/formula.rb --self-test
+          ruby scripts/sync.rb --self-test
       - name: Install a preview of Coral's main
         run: |
           version=$(sed -n 's/.*static let current = "\([0-9.]*\)".*/\1/p' coral-src/Sources/CoralCore/Version.swift)

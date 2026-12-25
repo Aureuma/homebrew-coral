@@ -32,3 +32,15 @@ With `brew ruby`, put `--` before the script: `brew ruby -- scripts/formula.rb -
 brew ruby -- scripts/smoke.rb --preview ARCHIVE VERSION
 brew ruby -- scripts/smoke.rb --release vX.Y.Z
 ```
+
+## Synchronization
+
+`scripts/sync.rb` follows Coral's latest stable release and accepts it only when the archive,
+`checksums.txt` and GitHub's digest agree. It refuses older releases and changed bytes under a
+tag.
+
+```sh
+ruby scripts/sync.rb --self-test
+ruby scripts/sync.rb --check
+ruby scripts/sync.rb --render vX.Y.Z
+```
