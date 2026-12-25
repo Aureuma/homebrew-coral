@@ -1,0 +1,67 @@
+class Coral < Formula
+  desc "Answers the connection alerts of the LuLu firewall"
+  homepage "https://github.com/Aureuma/coral"
+  url "@URL@"
+  sha256 "@SHA256@"
+  license "MIT"
+
+  depends_on xcode: ["27.3", :build]
+  depends_on arch: :arm64
+  depends_on macos: :golden_gate
+
+  deny_network_access!
+
+  def fetch
+    # SwiftPM's own sandbox cannot nest inside Homebrew's, which confines the whole process.
+    system "swift", "package", "--disable-sandbox", "--only-use-versions-from-resolved-file", "resolve"
+  end
+
+  def install
+    system "swift", "build", "--disable-sandbox", "--only-use-versions-from-resolved-file",
+           "--product", "coral", *std_swift_args
+    bin.install ".build/release/coral"
+  end
+
+  def caveats
+    <<~EOS
+      This installs only the command. Nothing is signed, registered or switched on.
+      Coral presses buttons in your firewall's alerts. Read this first:
+        https://github.com/Aureuma/coral#readme
+
+      Install the app, as the logged-in user:
+        brew_cli="$(brew --prefix aureuma/coral/coral)/bin/coral"
+        "$brew_cli" install --no-link
+        app="$HOME/Applications/Coral.app"
+        installed="$app/Contents/MacOS/coral"
+        "$installed" --version
+        "$installed" status --json
+
+      Upgrade, in this order. Note whether Coral was on, then:
+        "$installed" listen off
+        "$installed" status --json    (wait until nothing is pending, then back up)
+        brew update
+        brew upgrade aureuma/coral/coral
+        brew_cli="$(brew --prefix aureuma/coral/coral)/bin/coral"
+        "$brew_cli" install --no-link
+      Compare both versions, the signature, the listener and the policy before you switch
+      acting on again. A brew upgrade alone leaves the old app running. Never clear a stop
+      without looking into it.
+
+      Remove, in this order:
+        "$installed" listen off
+        "$installed" status --json    (wait until nothing is pending)
+        "$installed" uninstall        (then check that the job and its Login Items entry are gone)
+        brew uninstall aureuma/coral/coral
+        brew untap aureuma/coral
+      The app, its permission, your policy, the history and LuLu's rules stay.
+    EOS
+  end
+
+  test do
+    assert_equal "coral #{version}", shell_output("#{bin}/coral --version").strip
+    assert_match "--no-link", shell_output("#{bin}/coral install --help")
+
+    (testpath/"policy.toml").write "on_undecided = \"leave\"\n"
+    assert_match "on_undecided = \"leave\"", shell_output("#{bin}/coral policy check #{testpath}/policy.toml")
+  end
+end

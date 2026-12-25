@@ -9,3 +9,16 @@ This repository is public. Keep real names, hosts, home paths and private detail
 - Workflows use only GitHub-owned actions pinned to a full commit SHA, with a read-only token
   unless a job has to write.
 - `main` refuses deletion and force pushes.
+
+## Formula
+
+`packaging/coral.rb.in` is the only source of `Formula/coral.rb`; `scripts/formula.rb` renders
+it. After changing the template, render the tracked formula again if there is one.
+
+```sh
+ruby scripts/formula.rb --self-test
+ruby scripts/formula.rb --render X.Y.Z SHA256
+ruby scripts/formula.rb --preview X.Y.Z ARCHIVE scratch/coral.rb
+```
+
+With `brew ruby`, put `--` before the script: `brew ruby -- scripts/formula.rb --self-test`.
