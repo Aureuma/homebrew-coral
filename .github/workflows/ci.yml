@@ -1,0 +1,56 @@
+name: ci
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  smoke:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Aureuma/coral
+          ref: main
+          path: coral-src
+          persist-credentials: false
+      # Homebrew drops DEVELOPER_DIR and asks xcode-select.
+      - run: sudo xcode-select -s "$DEVELOPER_DIR"
+      - run: |
+          uname -m
+          sw_vers
+          xcodebuild -version
+          swift --version
+          brew --version
+      - run: ruby scripts/formula.rb --self-test
+      - name: Install a preview of Coral's main
+        run: |
+          version=$(sed -n 's/.*static let current = "\([0-9.]*\)".*/\1/p' coral-src/Sources/CoralCore/Version.swift)
+          archive="$RUNNER_TEMP/coral-$version-source.tar.gz"
+          git -C coral-src archive --format=tar --prefix="coral-$version/" HEAD | gzip -n > "$archive"
+          git -C coral-src rev-parse HEAD
+          brew ruby -- scripts/smoke.rb --preview "$archive" "$version"
+      - name: Install the published release
+        run: |
+          if [ ! -f Formula/coral.rb ]; then
+            echo "no release is published through this tap yet"
+            exit 0
+          fi
+          tag=$(sed -n 's|.*/releases/download/\(v[0-9.]*\)/.*|\1|p' Formula/coral.rb)
+          brew ruby -- scripts/smoke.rb --release "$tag"

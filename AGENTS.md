@@ -22,3 +22,13 @@ ruby scripts/formula.rb --preview X.Y.Z ARCHIVE scratch/coral.rb
 ```
 
 With `brew ruby`, put `--` before the script: `brew ruby -- scripts/formula.rb --self-test`.
+
+## Install check
+
+`scripts/smoke.rb` installs and removes the formula for real. It runs on a clean GitHub runner
+(`.github/workflows/ci.yml`), not on a machine where Coral is in use.
+
+```sh
+brew ruby -- scripts/smoke.rb --preview ARCHIVE VERSION
+brew ruby -- scripts/smoke.rb --release vX.Y.Z
+```
