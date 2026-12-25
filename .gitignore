@@ -1,0 +1,5 @@
+plans/
+scratch/
+coral-src/
+*.tar.gz
+.DS_Store
