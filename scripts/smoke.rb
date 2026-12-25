@@ -95,7 +95,7 @@ module CoralSmoke
       brew("style", NAME)
       brew("audit", NAME)
       CoralFormula.write(formula, candidate)
-      brew("install", "--build-from-source", NAME)
+      brew("install", "--verbose", "--build-from-source", NAME)
       brew("test", NAME)
       reported = capture(File.join(brew_capture("--prefix", NAME), "bin", "coral"), "--version")
       raise Error, "expected coral #{version}, got #{reported.inspect}" unless reported == "coral #{version}"
