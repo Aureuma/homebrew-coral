@@ -27,42 +27,28 @@ class Coral < Formula
 
   def caveats
     <<~EOS
-      This installs only the command. Nothing is signed, registered or switched on.
-      Coral presses buttons in your firewall's alerts. Read this first:
-        https://github.com/Aureuma/coral#readme
+      Coral stays off until you run `coral listen on`.
 
-      Install the app, as the logged-in user:
-        brew_cli="$(brew --prefix aureuma/coral/coral)/bin/coral"
-        "$brew_cli" install --no-link
-        app="$HOME/Applications/Coral.app"
-        installed="$app/Contents/MacOS/coral"
-        "$installed" --version
-        "$installed" status --json
+      Set it up:
+        brew install aureuma/coral/coral
+        coral install
+        coral permission
+        coral listen on
 
-      Upgrade, in this order. Note whether Coral was on, then:
-        "$installed" listen off
-        "$installed" status --json    (wait until nothing is pending, then back up)
-        brew update
-        brew upgrade aureuma/coral/coral
-        brew_cli="$(brew --prefix aureuma/coral/coral)/bin/coral"
-        "$brew_cli" install --no-link
-      Compare both versions, the signature, the listener and the policy before you switch
-      acting on again. A brew upgrade alone leaves the old app running. Never clear a stop
-      without looking into it.
+      Update:
+        brew upgrade coral
+        coral install
 
-      Remove, in this order:
-        "$installed" listen off
-        "$installed" status --json    (wait until nothing is pending)
-        "$installed" uninstall        (then check that the job and its Login Items entry are gone)
-        brew uninstall aureuma/coral/coral
-        brew untap aureuma/coral
-      The app, its permission, your policy, the history and LuLu's rules stay.
+      Remove:
+        coral uninstall
+        brew uninstall coral
     EOS
   end
 
   test do
     assert_equal "coral #{version}", shell_output("#{bin}/coral --version").strip
-    assert_match "--no-link", shell_output("#{bin}/coral install --help")
+    assert_match "Ask for access to LuLu only", shell_output("#{bin}/coral permission --help")
+    assert_match "Switch Coral on so it presses buttons.", shell_output("#{bin}/coral listen on --help")
 
     (testpath/"policy.toml").write "on_undecided = \"leave\"\n"
     assert_match "on_undecided = \"leave\"", shell_output("#{bin}/coral policy check #{testpath}/policy.toml")
