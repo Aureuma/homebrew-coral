@@ -16,9 +16,9 @@ Coral stays off until `coral listen on`. Setup and requirements:
 ## Publishing a fix
 
 1. Publish the release in [Coral](https://github.com/Aureuma/coral).
-2. Start the sync instead of waiting for it: `gh workflow run sync.yml -R Aureuma/homebrew-coral`.
-   It can be started as soon as the release is out. Left alone it runs hourly, so the longest wait
-   is that hour, or more when GitHub delays scheduled runs, plus the run itself.
+2. Start the sync: `gh workflow run sync.yml -R Aureuma/homebrew-coral`. It can be started as
+   soon as the release is out. Waiting for the schedule is the longest wait by far. It is set to
+   run hourly, but GitHub delays scheduled runs, sometimes by hours.
 3. When the run has committed the formula: `brew update && brew upgrade coral && coral install`.
 
 ## Testing before publishing
