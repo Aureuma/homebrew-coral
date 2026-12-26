@@ -83,7 +83,8 @@ module CoralSmoke
   end
 
   # Replaces the installed formula with a build of a committed state of a Coral checkout. It goes
-  # in as aureuma/coral/coral from the public tap, so `brew upgrade` and `brew reinstall` replace it.
+  # in as aureuma/coral/coral from the public tap, so `brew reinstall` replaces it at the same
+  # version and `brew upgrade` once a newer version is released.
   def install_local(checkout, ref)
     git = ["git", "-C", checkout]
     unless capture(*git, "status", "--porcelain").empty?
