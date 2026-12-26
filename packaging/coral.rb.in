@@ -28,6 +28,8 @@ class Coral < Formula
   def caveats
     <<~EOS
       Coral stays off until you run `coral listen on`.
+      `coral install` puts Coral.app in /Applications. An older copy in ~/Applications
+      is moved there.
 
       Set it up:
         brew install aureuma/coral/coral

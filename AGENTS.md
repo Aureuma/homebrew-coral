@@ -31,7 +31,11 @@ runs on a clean GitHub runner (`.github/workflows/ci.yml`). It never runs `coral
 ```sh
 brew ruby -- scripts/smoke.rb --preview ARCHIVE VERSION
 brew ruby -- scripts/smoke.rb --release vX.Y.Z
+brew ruby -- scripts/smoke.rb --local CHECKOUT [COMMIT]
 ```
+
+`--local` is the maintainer's way to try a commit before a release. It is the only mode that
+leaves the formula installed.
 
 ## Synchronization
 
