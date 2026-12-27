@@ -10,6 +10,8 @@ coral permission
 coral listen on
 ```
 
+The Homebrew command works from the first release on; until then, [build from source](https://github.com/Aureuma/coral/blob/main/docs/setup.md#build-from-source). <!-- remove-at-first-release -->
+
 Coral stays off until `coral listen on`. Setup and requirements:
 [Coral's README](https://github.com/Aureuma/coral#readme).
 
