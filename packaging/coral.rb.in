@@ -49,7 +49,7 @@ class Coral < Formula
 
   test do
     assert_equal "coral #{version}", shell_output("#{bin}/coral --version").strip
-    assert_match "Ask for access to LuLu only", shell_output("#{bin}/coral permission --help")
+    assert_match "Ask for the access Coral needs", shell_output("#{bin}/coral permission --help")
     assert_match "Switch Coral on so it presses buttons.", shell_output("#{bin}/coral listen on --help")
 
     (testpath/"policy.toml").write "on_undecided = \"leave\"\n"
