@@ -1,8 +1,8 @@
 class Coral < Formula
   desc "Answers the connection alerts of the LuLu firewall"
   homepage "https://github.com/Aureuma/coral"
-  url "https://github.com/Aureuma/coral/releases/download/v0.5.0/coral-0.5.0-source.tar.gz"
-  sha256 "54c9f49944ffc907aebe619dce960b0f14be6236278c2b8e99a42c80f8718c4d"
+  url "https://github.com/Aureuma/coral/releases/download/v0.6.0/coral-0.6.0-source.tar.gz"
+  sha256 "829abe3354489f3abdbc0b8622e30ccc8056f4a1dfb14196ca133b9ffb115e7d"
   license "MIT"
 
   depends_on xcode: ["27.3", :build]
